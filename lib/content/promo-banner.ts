@@ -44,7 +44,7 @@ export const PROMO_BANNER: PromoBannerConfig = {
   heading: 'Black Friday Sale | The Equestrian',
   alt: 'Black Friday Sale at The Equestrian',
   href: '/on-sale',
-  desktop: { src: '/hero-black-friday-desktop.jpg', width: 1024, height: 320 },
+  desktop: { src: '/hero-black-friday-desktop.jpg', width: 1024, height: 341 },
   mobile: { src: '/hero-black-friday-mobile.jpg', width: 853, height: 1024 },
   announcements: [
     'Black Friday Sale',
