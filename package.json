@@ -104,6 +104,8 @@
     "feed:upload": "tsx scripts/upload-gmc-feed.ts",
     "feed:meta:export": "tsx scripts/export-meta-catalog-feed.ts",
     "feed:meta:upload": "tsx scripts/upload-meta-catalog-feed.ts",
+    "feed:chatgpt:export": "tsx scripts/export-chatgpt-feed.ts",
+    "feed:chatgpt:upload": "tsx scripts/upload-chatgpt-feed.ts",
     "shipping:sync-from-shopify": "tsx scripts/sync-collective-shipping-from-shopify.ts",
     "feed:shipping-dry-run": "tsx scripts/dry-run-gmc-shipping.ts",
     "feed:cleanup-dry-run": "tsx scripts/cleanup-gmc-stale.ts --floral-prod",

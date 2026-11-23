@@ -13,6 +13,10 @@
       "schedule": "30 */4 * * *"
     },
     {
+      "path": "/api/cron/chatgpt-feed",
+      "schedule": "45 */4 * * *"
+    },
+    {
       "path": "/api/cron/collective-shipping",
       "schedule": "15 */2 * * *"
     },
