@@ -26,8 +26,9 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * Daily: set every Shopify Collective variant price to the supplier's retail price
- * (Collective cost ÷ vendor margin). `?dryRun=1` plans without writing.
+ * Hourly: set every Shopify Collective variant price to the supplier's retail price
+ * (Collective cost ÷ vendor margin). Losses are written first. Drops over 40% are held.
+ * `?dryRun=1` plans only.
  */
 async function handle(request: NextRequest) {
   if (!authorizeCron(request)) {
@@ -37,22 +38,26 @@ async function handle(request: NextRequest) {
   const dryRun = new URL(request.url).searchParams.get('dryRun') === '1';
 
   try {
-    const { rows, summary } = await planCollectivePriceResync();
+    const { rows, summary } = await planCollectivePriceResync({ holdLargeDrops: true });
     const planned = rows.filter((r) => r.action === 'update');
+    const belowCost = planned.filter((r) => r.currentPrice + 0.009 < r.cost).length;
     const result = dryRun
-      ? { applied: 0, failed: 0, remaining: planned.length, errors: [] as string[] }
+      ? { applied: 0, failed: 0, remaining: planned.length, errors: [] as string[], resumeAfterVariantId: null as string | null }
       : await applyCollectivePriceResync(rows, { deadline: startedAt + APPLY_BUDGET_MS });
+    const lossesUnfixed = !dryRun && (result.failed > 0 || result.applied < belowCost);
 
-    if (result.failed > 0 || result.remaining > 0) {
-      console.warn('[collective-price-sync]', { planned: planned.length, ...result, errors: result.errors.slice(0, 10) });
+    if (result.failed > 0 || result.remaining > 0 || lossesUnfixed) {
+      console.warn('[collective-price-sync]', { planned: planned.length, belowCost, ...result, errors: result.errors.slice(0, 10) });
     }
     return NextResponse.json({
-      ok: result.failed === 0,
+      ok: result.failed === 0 && !lossesUnfixed,
       dryRun,
       planned: planned.length,
+      belowCost,
       applied: result.applied,
       failed: result.failed,
       remaining: result.remaining,
+      resumeAfterVariantId: result.resumeAfterVariantId,
       errors: result.errors.slice(0, 20),
       changes: planned.slice(0, 200).map((r) => ({
         vendor: r.vendor,

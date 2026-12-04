@@ -46,7 +46,7 @@
     },
     {
       "path": "/api/cron/collective-price-sync",
-      "schedule": "45 16 * * *"
+      "schedule": "15 * * * *"
     },
     {
       "path": "/api/cron/enforce-price-locks",

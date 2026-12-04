@@ -3,8 +3,8 @@
  * Supplier retail = Collective cost ÷ the vendor's margin (see cost-price.ts).
  * Corrections always use the vendor's most common margin; secondary margins only mark prices as correct.
  */
-import { updateMarketplaceVariantPriceRest } from '@/lib/shopify/marketplace-inventory-rest';
-import { isMarketplaceVariantPriceLocked } from '@/lib/inventory/vendor-sync/repository';
+import { lockedMarketplaceVariantIds } from '@/lib/inventory/vendor-sync/repository';
+import { applyVariantPriceBatches } from '@/lib/collective/bulk-variant-prices';
 import { detectVendorMargins, priceMatchesCost, ratioKey, retailFromCost } from './cost-price';
 import { collectiveVariantCost, fetchCollectiveProducts, type CollectiveProduct } from './fetch-collective-variants';
 
@@ -53,6 +53,7 @@ export async function planCollectivePriceResync(options: {
     const tally: Partial<Record<ResyncAction, number>> = {};
     summary[`${vendor} [${margins.join('/') || 'none'}]`] = tally;
 
+    const pending: ResyncRow[] = [];
     for (const { p, v } of variants) {
       const variantId = v.id.split('/').pop() ?? v.id;
       const cost = collectiveVariantCost(v);
@@ -69,47 +70,42 @@ export async function planCollectivePriceResync(options: {
         margin = margins[0];
         target = retailFromCost(cost, margin);
         targetCmp = curCmp != null && target != null && curCmp > target ? curCmp : null;
-        if (target == null) action = 'no_exact_retail';
-        else if (await isMarketplaceVariantPriceLocked(variantId)) action = 'skip_locked';
-        else if (options.holdLargeDrops && target < cur && (cur - target) / cur > LARGE_CHANGE_DROP) action = 'skip_large_drop';
-        else action = 'update';
+        action = target == null ? 'no_exact_retail' : 'update';
       }
-      tally[action] = (tally[action] ?? 0) + 1;
-      if (action === 'ok') continue;
-      rows.push({
+      if (action === 'ok') {
+        tally.ok = (tally.ok ?? 0) + 1;
+        continue;
+      }
+      pending.push({
         action, vendor, handle: p.handle, status: p.status, variantId, variantTitle: v.title, cost, margin,
         currentPrice: cur, currentCompareAt: curCmp, targetPrice: target, targetCompareAt: targetCmp,
       });
+    }
+    const locked = await lockedMarketplaceVariantIds(
+      pending.filter((r) => r.action === 'update').map((r) => r.variantId)
+    );
+    for (const row of pending) {
+      if (row.action === 'update' && locked.has(row.variantId)) row.action = 'skip_locked';
+      else if (
+        row.action === 'update' &&
+        options.holdLargeDrops &&
+        row.targetPrice != null &&
+        row.targetPrice < row.currentPrice &&
+        (row.currentPrice - row.targetPrice) / row.currentPrice > LARGE_CHANGE_DROP
+      ) {
+        row.action = 'skip_large_drop';
+      }
+      tally[row.action] = (tally[row.action] ?? 0) + 1;
+      rows.push(row);
     }
   }
   return { rows, summary };
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** Writes `update` rows to Shopify. Stops at `deadline` (epoch ms); the next run picks up the rest. */
+/** Writes `update` rows in bulk. Losses go first. Stops at `deadline`. */
 export async function applyCollectivePriceResync(
   rows: ResyncRow[],
-  options: { delayMs?: number; deadline?: number } = {}
-): Promise<{ applied: number; failed: number; remaining: number; errors: string[] }> {
-  const updates = rows.filter((r) => r.action === 'update' && r.targetPrice != null);
-  let applied = 0;
-  let failed = 0;
-  const errors: string[] = [];
-  for (const r of updates) {
-    if (options.deadline && Date.now() > options.deadline) break;
-    try {
-      await updateMarketplaceVariantPriceRest({
-        variantIdNumeric: r.variantId,
-        price: (r.targetPrice as number).toFixed(2),
-        compareAtPrice: r.targetCompareAt == null ? null : r.targetCompareAt.toFixed(2),
-      });
-      applied += 1;
-    } catch (e) {
-      failed += 1;
-      errors.push(`${r.variantId}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-    await sleep(options.delayMs ?? 350);
-  }
-  return { applied, failed, remaining: updates.length - applied - failed, errors };
+  options: { deadline?: number } = {}
+): Promise<{ applied: number; failed: number; remaining: number; errors: string[]; resumeAfterVariantId: string | null }> {
+  return applyVariantPriceBatches(rows, options);
 }

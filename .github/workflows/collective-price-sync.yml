@@ -1,0 +1,63 @@
+name: Collective price sync
+
+on:
+  schedule:
+    # 18:30 UTC, 5:00am Adelaide during daylight saving.
+    - cron: '30 18 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Plan only. Do not write prices.
+        type: boolean
+        default: false
+      vendor:
+        description: One Shopify vendor. Leave blank for every Collective supplier.
+        type: string
+        default: ''
+
+concurrency:
+  group: collective-price-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resync Collective prices
+        env:
+          SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
+          SHOPIFY_ADMIN_ACCESS_TOKEN: ${{ secrets.SHOPIFY_ADMIN_ACCESS_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          VENDOR: ${{ inputs.vendor }}
+        run: |
+          test -n "$SHOPIFY_STORE_DOMAIN" || { echo "Missing secret SHOPIFY_STORE_DOMAIN"; exit 1; }
+          test -n "$SHOPIFY_ADMIN_ACCESS_TOKEN" || { echo "Missing secret SHOPIFY_ADMIN_ACCESS_TOKEN"; exit 1; }
+          test -n "$DATABASE_URL" || { echo "Missing secret DATABASE_URL"; exit 1; }
+          args=(--import tsx scripts/resync-collective-prices-from-cost.ts --hold-large-drops)
+          if [ "$DRY_RUN" != "true" ]; then
+            args+=(--apply)
+          fi
+          if [ -n "$VENDOR" ]; then
+            args+=(--vendor="$VENDOR")
+          fi
+          node "${args[@]}"
+
+      - name: Upload price sync report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: collective-price-sync
+          path: exports/collective-cost-price-resync-*.csv
+          if-no-files-found: warn

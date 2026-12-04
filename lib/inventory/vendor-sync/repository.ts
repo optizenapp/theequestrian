@@ -40,6 +40,29 @@ export type VendorInventoryReconcileTarget = {
   marketplace_location_id: string;
 };
 
+export async function lockedMarketplaceVariantIds(variantIds: string[]): Promise<Set<string>> {
+  const locked = new Set<string>();
+  if (variantIds.length === 0) return locked;
+  try {
+    for (let i = 0; i < variantIds.length; i += 5000) {
+      const chunk = variantIds.slice(i, i + 5000);
+      const rows = await sql`
+        SELECT variant_id
+        FROM marketplace_price_locks
+        WHERE variant_id = ANY(${chunk})
+      `;
+      if (!Array.isArray(rows)) continue;
+      for (const row of rows) {
+        const id = (row as { variant_id?: string }).variant_id;
+        if (id) locked.add(String(id));
+      }
+    }
+  } catch (e) {
+    console.warn('[vendor-sync] lockedMarketplaceVariantIds failed', e);
+  }
+  return locked;
+}
+
 export async function isMarketplaceVariantPriceLocked(
   marketplaceVariantId: string
 ): Promise<boolean> {
