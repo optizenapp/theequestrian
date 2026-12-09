@@ -212,7 +212,7 @@ export function generateCollectionSchemaFast(params: CollectionSchemaFastParams)
     mainEntity: {
       '@type': 'ItemList',
       itemListOrder: 'https://schema.org/ItemListOrderDescending',
-      numberOfItems: products.length, // Total count, not just schema items
+      numberOfItems: itemListElements.length,
       itemListElement: itemListElements,
     },
     

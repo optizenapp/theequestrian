@@ -87,7 +87,7 @@ export function RelatedProducts({
             <ProductCard
               product={product}
               canonicalUrl={productHrefByHandle?.[product.handle]}
-              reviewStats={reviewStatsMap?.[product.handle]}
+              reviewStats={reviewStatsMap ? (reviewStatsMap[product.handle] ?? null) : undefined}
               itemListId={analyticsListId}
               itemListName={listName}
               itemIndex={index}

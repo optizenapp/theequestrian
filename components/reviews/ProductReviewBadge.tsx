@@ -26,13 +26,13 @@ export function ProductReviewBadge({
   compact = false,
   initialStats
 }: ProductReviewBadgeProps) {
-  const [stats, setStats] = useState<ReviewStats | null>(initialStats || null);
+  const [stats, setStats] = useState<ReviewStats | null>(initialStats ?? null);
   const [showBreakdown, setShowBreakdown] = useState(false);
-  const [isLoading, setIsLoading] = useState(!initialStats);
+  const [isLoading, setIsLoading] = useState(initialStats === undefined);
   
   useEffect(() => {
-    // If we already have stats (passed from server), don't fetch
-    if (initialStats) {
+    // If server already resolved stats (including null for 0 reviews), don't fetch
+    if (initialStats !== undefined) {
       setStats(initialStats);
       setIsLoading(false);
       return;
@@ -40,16 +40,20 @@ export function ProductReviewBadge({
 
     // Fetch review stats using product handle (since imported reviews use handle as product_id)
     fetch(`/api/reviews/stats/${encodeURIComponent(productHandle)}`)
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return res.json();
+      })
+      .then((data) => {
         setStats(data);
         setIsLoading(false);
       })
-      .catch((error) => {
-        console.error('Error fetching review stats:', error);
+      .catch(() => {
         setIsLoading(false);
       });
-  }, [productHandle]);
+  }, [productHandle, initialStats]);
   
   if (isLoading) {
     return (

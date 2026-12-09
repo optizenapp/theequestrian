@@ -543,7 +543,7 @@ export function ProductGridWithFilters({
                       product={product}
                       priority={!currentCursor && index === 0}
                       canonicalUrl={productUrls?.[product.id]}
-                      reviewStats={reviewStatsMap?.[product.handle]}
+                      reviewStats={reviewStatsMap ? (reviewStatsMap[product.handle] ?? null) : undefined}
                       itemListId={listId}
                       itemListName={listName}
                       itemIndex={index}
