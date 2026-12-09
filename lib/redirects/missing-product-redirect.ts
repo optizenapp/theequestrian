@@ -78,7 +78,7 @@ export async function followManualRedirectUnlessProductRestored(options: {
   productAvailable: boolean;
   /** Live allocation/canonical PDP path. Never redirect away from this URL. */
   canonicalPath?: string;
-  /** When true, ignore auto `product-delete` category redirects so discontinued products return 404. */
+  /** When true, ignore auto `product-delete` and stale `auto` redirects so discontinued products return 404. */
   ignoreProductDeleteRedirect?: boolean;
 }): Promise<boolean> {
   const manualRedirect = await getManualRedirect(options.pathname);
@@ -94,6 +94,14 @@ export async function followManualRedirectUnlessProductRestored(options: {
     if (options.ignoreProductDeleteRedirect) {
       return false;
     }
+  }
+
+  if (
+    manualRedirect.source === 'auto' &&
+    !options.productAvailable &&
+    options.ignoreProductDeleteRedirect
+  ) {
+    return false;
   }
 
   if (options.productAvailable) {

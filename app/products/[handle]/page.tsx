@@ -36,7 +36,6 @@ import {
 } from '@/lib/products/pdp-cro-trial';
 import ProductPdpCroTrialMain from '@/components/product/ProductPdpCroTrialMain';
 import ProductPdpCroTwoMain from '@/components/product/ProductPdpCroTwoMain';
-import { createManualRedirect } from '@/lib/redirects/manual';
 import {
   followManualRedirectUnlessProductRestored,
 } from '@/lib/redirects/missing-product-redirect';
@@ -104,13 +103,9 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 
   const currentUrl = `/products/${rawHandle}`;
   
-  // Only redirect if canonical URL is different (i.e., product has a category mapping)
+  // Only redirect if canonical URL is different (i.e., product has a category mapping).
+  // Resolved dynamically on each request so category moves never leave stale auto rows.
   if (canonicalUrl && canonicalUrl !== currentUrl) {
-    try {
-      await createManualRedirect(currentUrl, canonicalUrl, '301', 'auto');
-    } catch (error) {
-      console.error('Failed to create auto redirect:', error);
-    }
     permanentRedirect(withPreservedPdpCroQuery(canonicalUrl, sp));
   }
 

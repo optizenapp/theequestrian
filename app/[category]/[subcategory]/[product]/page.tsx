@@ -1,4 +1,4 @@
-import { permanentRedirect, redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getProductsByCategoryForCollectionPage } from '@/lib/shopify/category-collection-fetch';
 import {
   getProductByHandle,
@@ -57,8 +57,6 @@ import type { Metadata } from 'next';
 import type { ShopifyBuyBoxProduct, ShopifyProduct } from '@/types/shopify';
 import {
   followManualRedirectUnlessProductRestored,
-  permanentRedirectMissingProduct,
-  redirectMissingProduct,
 } from '@/lib/redirects/missing-product-redirect';
 import { getProductOverrideByHandle, resolveProductHandleFromSlug } from '@/lib/content/product-overrides';
 import { buildProductSeoMetadata, resolveProductPageDescription, resolveProductPageTitle } from '@/lib/seo/product-metadata';
@@ -122,6 +120,7 @@ export default async function Page({ params, searchParams }: PageProps) {
     handle: preResolvedHandle,
     productAvailable,
     canonicalPath: preCanonical,
+    ignoreProductDeleteRedirect: true,
   });
 
   // 1. Check if this is a valid sub-subcategory
@@ -146,14 +145,14 @@ export default async function Page({ params, searchParams }: PageProps) {
   const { resolvedHandle, product } = await getResolvedProductBySlug(thirdSegment);
 
   if (!product) {
-    return permanentRedirectMissingProduct(currentPath, resolvedHandle);
+    notFound();
   }
   if (!hasProductImage(product)) {
-    return redirectMissingProduct(currentPath, resolvedHandle);
+    notFound();
   }
   const productOverride = await getProductOverrideByHandle(resolvedHandle);
   if (productOverride?.is_published_headless === false) {
-    return redirectMissingProduct(currentPath, resolvedHandle);
+    notFound();
   }
 
   // Get the canonical URL for this product
@@ -178,11 +177,11 @@ async function renderProductPage(
 ) {
   const productPath = canonicalPath || `/${product.handle}`;
   if (!hasProductImage(product)) {
-    return redirectMissingProduct(productPath, product.handle);
+    notFound();
   }
   const override = await getProductOverrideByHandle(product.handle);
   if (override?.is_published_headless === false) {
-    return redirectMissingProduct(productPath, product.handle);
+    notFound();
   }
   const displayTitle = override?.use_headless_title ? (override?.title_override || product.title) : product.title;
   const composedDescription = composeProductDescriptionHtml({
@@ -723,15 +722,15 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const productPath = `/${category}/${subcategory}/${thirdSegment}`;
 
   if (!product) {
-    return permanentRedirectMissingProduct(productPath, resolvedHandle);
+    notFound();
   }
   if (!hasProductImage(product)) {
-    return redirectMissingProduct(productPath, resolvedHandle);
+    notFound();
   }
 
   const override = await getProductOverrideByHandle(resolvedHandle);
   if (override?.is_published_headless === false) {
-    return redirectMissingProduct(productPath, resolvedHandle);
+    notFound();
   }
   const productCanonicalPath = await getProductCanonicalUrl(product);
   const canonicalUrl = `${siteUrl}${productCanonicalPath}`;

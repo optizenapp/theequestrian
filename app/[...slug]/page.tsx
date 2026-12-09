@@ -1,4 +1,4 @@
-import { permanentRedirect, redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import {
   getProductByHandle,
   getProductById,
@@ -36,8 +36,6 @@ import ProductPdpCroTwoMain from '@/components/product/ProductPdpCroTwoMain';
 import { getEmptyCategoryRedirectTarget } from '@/lib/redirects/empty-category-redirect';
 import {
   followManualRedirectUnlessProductRestored,
-  permanentRedirectMissingProduct,
-  redirectMissingProduct,
 } from '@/lib/redirects/missing-product-redirect';
 import { getProductOverrideByHandle, resolveProductHandleFromSlug } from '@/lib/content/product-overrides';
 import { getProductAllocationByHandle } from '@/lib/db/product-allocations';
@@ -106,6 +104,7 @@ export default async function ProductCatchAllPage({ params, searchParams }: Prod
     handle,
     productAvailable,
     canonicalPath: canonicalUrl,
+    ignoreProductDeleteRedirect: true,
   });
   
   if (!resolvedProduct) {
@@ -117,15 +116,14 @@ export default async function ProductCatchAllPage({ params, searchParams }: Prod
         redirect(emptyRedirect);
       }
     }
-    // Deleted / missing product → parent category
-    return permanentRedirectMissingProduct(requestedPath, handle);
+    notFound();
   }
   if (!hasProductImage(resolvedProduct)) {
-    return redirectMissingProduct(requestedPath, handle);
+    notFound();
   }
   const override = await getProductOverrideByHandle(handle);
   if (override?.is_published_headless === false) {
-    return redirectMissingProduct(requestedPath, handle);
+    notFound();
   }
   const displayTitle = override?.use_headless_title ? (override?.title_override || resolvedProduct.title) : resolvedProduct.title;
   const descriptionHtml = composeProductDescriptionHtml({
@@ -414,10 +412,10 @@ export async function generateMetadata({ params }: ProductCatchAllPageProps) {
   const { handle, product } = await getResolvedProduct(rawHandle);
 
   if (!product) {
-    return permanentRedirectMissingProduct(requestedPath, handle);
+    notFound();
   }
   if (!hasProductImage(product)) {
-    return redirectMissingProduct(requestedPath, handle);
+    notFound();
   }
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.theequestrian.com.au').replace(/\/$/, '');
@@ -426,7 +424,7 @@ export async function generateMetadata({ params }: ProductCatchAllPageProps) {
 
   const override = await getProductOverrideByHandle(handle);
   if (override?.is_published_headless === false) {
-    return redirectMissingProduct(requestedPath, handle);
+    notFound();
   }
   const displayTitle = override?.use_headless_title ? (override?.title_override || product.title) : product.title;
   const title = brandedTitle(
