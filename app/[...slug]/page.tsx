@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import {
   getProductByHandle,
   getProductById,
@@ -126,7 +126,7 @@ export default async function ProductCatchAllPage({ params, searchParams }: Prod
       // (This prevents redirect loops for unmapped products)
     } else {
       // Redirect to the correct category-based URL (preserve ?cro= for CRO preview)
-      redirect(withPreservedPdpCroQuery(canonicalUrl, sp));
+      permanentRedirect(withPreservedPdpCroQuery(canonicalUrl, sp));
     }
   }
   

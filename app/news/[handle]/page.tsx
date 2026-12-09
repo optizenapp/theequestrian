@@ -90,7 +90,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const embeddedRelated = extractEmbeddedRelatedHandles(article.content);
   const commerceSignals = extractCommerceSignalsFromHtml(article.content);
 
-  const [processedHtml, commerce] = await Promise.all([
+  const [rawProcessedHtml, commerce] = await Promise.all([
     prepareArticleBodyHtml(embeddedRelated.cleanedHtml),
     loadBlogArticleCommerce(
       detailToCommerceInput(
@@ -100,6 +100,19 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       )
     ),
   ]);
+
+  // Strip any malformed inline JSON-LD blocks embedded in legacy article HTML.
+  const processedHtml = rawProcessedHtml.replace(
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+    (match, body: string) => {
+      try {
+        JSON.parse(body);
+        return match;
+      } catch {
+        return '';
+      }
+    }
+  );
 
   const schema = generateArticleSchema(
     detailToArticleSchemaInput(article, processedHtml)

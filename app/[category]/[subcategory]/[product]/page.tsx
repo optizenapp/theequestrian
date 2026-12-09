@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getProductsByCategoryForCollectionPage } from '@/lib/shopify/category-collection-fetch';
 import {
   getProductByHandle,
@@ -156,7 +156,7 @@ export default async function Page({ params, searchParams }: PageProps) {
   // If we're already at the canonical URL, render the product page
   // Otherwise, redirect to the canonical URL
   if (currentPath !== canonicalUrl) {
-    redirect(withPreservedPdpCroQuery(canonicalUrl, sp));
+    permanentRedirect(withPreservedPdpCroQuery(canonicalUrl, sp));
   }
   
   // Render the product page (we're at the canonical URL)

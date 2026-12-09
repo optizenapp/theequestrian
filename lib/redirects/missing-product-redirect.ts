@@ -98,7 +98,6 @@ export async function followManualRedirectUnlessProductRestored(options: {
 
   if (
     manualRedirect.source !== 'manual' &&
-    !options.productAvailable &&
     options.ignoreProductDeleteRedirect
   ) {
     return false;
