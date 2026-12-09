@@ -1,5 +1,4 @@
 import { permanentRedirect, redirect } from 'next/navigation';
-import { Suspense } from 'react';
 import { getProductsByCategoryForCollectionPage } from '@/lib/shopify/category-collection-fetch';
 import {
   getProductByHandle,
@@ -65,7 +64,6 @@ import { getProductOverrideByHandle, resolveProductHandleFromSlug } from '@/lib/
 import { buildProductSeoMetadata, resolveProductPageDescription, resolveProductPageTitle } from '@/lib/seo/product-metadata';
 import { cache } from 'react';
 import { ProductViewTracker } from '@/components/analytics/ProductViewTracker';
-import { ProductGridSkeleton } from '@/components/filters/ProductGridSkeleton';
 import { getProductReviewsWithStats } from '@/lib/reviews/product-reviews';
 import { CATEGORY_PAGE_SIZE } from '@/lib/pagination/category-cursor';
 import { parseCategoryQuery, type CategorySearchParams } from '@/lib/pagination/category-query';
@@ -615,21 +613,19 @@ async function renderSubSubcategoryPage(
           )}
         </div>
 
-        <Suspense fallback={<ProductGridSkeleton />}>
-          <ProductGridWithFilters
-            products={filteredProducts}
-            currentCategory={category}
-            currentSubcategory={subcategory}
-            siloNav={siloNav}
-            pageInfo={pageInfo}
-            previousCursor={pagination.previousCursor}
-            totalCount={totalProductCount}
-            allowedBrands={allowedBrands}
-            serverFacets={facets}
-            productUrls={productUrls}
-            reviewStatsMap={reviewStats}
-          />
-        </Suspense>
+        <ProductGridWithFilters
+          products={filteredProducts}
+          currentCategory={category}
+          currentSubcategory={subcategory}
+          siloNav={siloNav}
+          pageInfo={pageInfo}
+          previousCursor={pagination.previousCursor}
+          totalCount={totalProductCount}
+          allowedBrands={allowedBrands}
+          serverFacets={facets}
+          productUrls={productUrls}
+          reviewStatsMap={reviewStats}
+        />
 
         {/* Trust Signals */}
         <div className="mb-8 -mx-4 mt-8">

@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_NAME_DISPLAY } from '@/lib/seo/site-identity';
 import { Hero } from '@/components/Hero';
@@ -200,9 +199,7 @@ export default async function Home() {
       <div>
         <Hero />
         <TrustSignals />
-        <Suspense fallback={<div className="h-80 bg-white" />}>
-          <HomeRecentArticles />
-        </Suspense>
+        <HomeRecentArticles />
       </div>
     );
   }
@@ -306,12 +303,7 @@ export default async function Home() {
 
           case 'recent_articles':
             return (
-              <Suspense
-                key={section.key}
-                fallback={<div className="h-80 bg-white" />}
-              >
-                <HomeRecentArticles />
-              </Suspense>
+              <HomeRecentArticles key={section.key} />
             );
 
           case 'faqs':

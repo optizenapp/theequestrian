@@ -1,5 +1,4 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
-import { Suspense } from 'react';
 import { ProductGridWithFilters } from '@/components/filters/ProductGridWithFilters';
 import { FAQSection } from '@/components/collection/FAQSection';
 import { RelatedCategories } from '@/components/collection/RelatedCategories';
@@ -23,7 +22,6 @@ import Image from 'next/image';
 import type { Metadata } from 'next';
 import { getManualRedirect } from '@/lib/redirects/manual';
 import { getReviewStatsWithCache } from '@/lib/reviews/get-review-stats';
-import { ProductGridSkeleton } from '@/components/filters/ProductGridSkeleton';
 import { CATEGORY_PAGE_SIZE } from '@/lib/pagination/category-cursor';
 import { parseCategoryQuery } from '@/lib/pagination/category-query';
 import { requireCategoryCursor, requireValidCategoryPage } from '@/lib/pagination/category-page-guard';
@@ -282,20 +280,18 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
           )}
         </div>
 
-        <Suspense fallback={<ProductGridSkeleton />}>
-          <ProductGridWithFilters
-            products={filteredProducts}
-            currentCategory={category}
-            siloNav={siloNav}
-            pageInfo={pageInfo}
-            previousCursor={pagination.previousCursor}
-            totalCount={totalProductCount}
-            allowedBrands={allowedBrands}
-            serverFacets={facets}
-            productUrls={productUrls}
-            reviewStatsMap={reviewStats}
-          />
-        </Suspense>
+        <ProductGridWithFilters
+          products={filteredProducts}
+          currentCategory={category}
+          siloNav={siloNav}
+          pageInfo={pageInfo}
+          previousCursor={pagination.previousCursor}
+          totalCount={totalProductCount}
+          allowedBrands={allowedBrands}
+          serverFacets={facets}
+          productUrls={productUrls}
+          reviewStatsMap={reviewStats}
+        />
 
         {/* Trust Signals */}
         <div className="mb-8 -mx-4 mt-8">
