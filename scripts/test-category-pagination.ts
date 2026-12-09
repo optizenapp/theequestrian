@@ -5,8 +5,14 @@
 
 import assert from 'node:assert/strict';
 import { paginateById, offsetPathPagination } from '@/lib/pagination/category-cursor';
-import { parseCursorParam, isDefaultCategoryView, pathWithoutCursor } from '@/lib/pagination/category-query';
-import { buildCategoryCanonicalUrl, selfCanonicalCursor } from '@/lib/seo/category-canonical';
+import {
+  buildCategoryPagePath,
+  parseCursorParam,
+  parsePageParam,
+  isDefaultCategoryView,
+  pathWithoutCursor,
+} from '@/lib/pagination/category-query';
+import { buildCategoryCanonicalUrl, selfCanonicalPage } from '@/lib/seo/category-canonical';
 import { compareCategoryProducts } from '@/lib/products/category-sort';
 import type { ShopifyProduct } from '@/types/shopify';
 
@@ -88,17 +94,53 @@ check('path without cursor keeps other params', () => {
   assert.equal(pathWithoutCursor('/clothing', { cursor: '' }), '/clothing');
 });
 
-check('canonical: self only for valid default view, tracking stripped', () => {
-  const valid = paginateById(items, gid(35), N).pagination;
-  const invalid = paginateById(items, gid(9999), N).pagination;
+check('page-number slicing: p:2 and p:3 and out of range', () => {
+  const p2 = paginateById(items, 'p:2', N);
+  assert.equal(p2.products.length, 36);
+  assert.equal(p2.products[0].id, gid(36));
+  assert.equal(p2.pagination.currentPage, 2);
+  assert.equal(p2.pagination.totalPages, 3);
+  assert.equal(p2.pagination.cursorStatus, 'valid');
+
+  const p3 = paginateById(items, 'p:3', N);
+  assert.equal(p3.products.length, 28);
+  assert.equal(p3.pagination.currentPage, 3);
+  assert.equal(p3.pageInfo.hasNextPage, false);
+
+  const p4 = paginateById(items, 'p:4', N);
+  assert.equal(p4.pagination.cursorStatus, 'invalid');
+  assert.equal(p4.products.length, 0);
+});
+
+check('page param parsing', () => {
+  assert.equal(parsePageParam(undefined).kind, 'none');
+  assert.equal(parsePageParam('1').kind, 'first');
+  assert.equal(parsePageParam('0').kind, 'invalid');
+  assert.equal(parsePageParam('-2').kind, 'invalid');
+  assert.equal(parsePageParam('abc').kind, 'invalid');
+  assert.equal(parsePageParam(['2', '3']).kind, 'invalid');
+  const p2 = parsePageParam('2');
+  assert.equal(p2.kind, 'page');
+  if (p2.kind === 'page') assert.equal(p2.page, 2);
+});
+
+check('buildCategoryPagePath strips cursor and drops page=1', () => {
+  assert.equal(buildCategoryPagePath('/horse/boots', { cursor: gid(35) }, 2), '/horse/boots?page=2');
+  assert.equal(buildCategoryPagePath('/horse/boots', { cursor: gid(35), sort: 'newest' }, 1), '/horse/boots?sort=newest');
+  assert.equal(buildCategoryPagePath('/horse/boots', { page: '1' }, 1), '/horse/boots');
+});
+
+check('canonical: self only for valid default view page >= 2, tracking stripped', () => {
+  const valid = paginateById(items, 'p:2', N).pagination;
+  const invalid = paginateById(items, 'p:99', N).pagination;
   const base = buildCategoryCanonicalUrl('/clothing', null);
   assert.ok(base.endsWith('/clothing'));
-  assert.equal(selfCanonicalCursor({ cursor: gid(35), gclid: 'z' }, gid(35), valid), gid(35));
-  assert.equal(selfCanonicalCursor({ cursor: gid(35), sort: 'newest' }, gid(35), valid), null);
-  assert.equal(selfCanonicalCursor({ cursor: gid(9999) }, gid(9999), invalid), null);
+  assert.equal(selfCanonicalPage({ page: '2', gclid: 'z' }, valid), 2);
+  assert.equal(selfCanonicalPage({ page: '2', sort: 'newest' }, valid), null);
+  assert.equal(selfCanonicalPage({ page: '99' }, invalid), null);
   assert.equal(
-    buildCategoryCanonicalUrl('/clothing', gid(35)),
-    `${base}?cursor=gid%3A%2F%2Fshopify%2FProduct%2F1035`
+    buildCategoryCanonicalUrl('/clothing', 2),
+    `${base}?page=2`
   );
 });
 

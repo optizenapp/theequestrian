@@ -67,8 +67,8 @@ import { ProductViewTracker } from '@/components/analytics/ProductViewTracker';
 import { getProductReviewsWithStats } from '@/lib/reviews/product-reviews';
 import { CATEGORY_PAGE_SIZE } from '@/lib/pagination/category-cursor';
 import { parseCategoryQuery, type CategorySearchParams } from '@/lib/pagination/category-query';
-import { requireCategoryCursor, requireValidCategoryPage } from '@/lib/pagination/category-page-guard';
-import { buildCategoryCanonicalUrl, selfCanonicalCursor } from '@/lib/seo/category-canonical';
+import { redirectLegacyCursor, requireCategoryCursor, requireValidCategoryPage } from '@/lib/pagination/category-page-guard';
+import { buildCategoryCanonicalUrl, selfCanonicalPage } from '@/lib/seo/category-canonical';
 import { resolveCategoryPageSeo } from '@/lib/seo/resolve-category-canonical';
 import { paginatedDescription, paginatedTitle } from '@/lib/seo/page-title';
 
@@ -509,9 +509,10 @@ async function renderSubSubcategoryPage(
       filters,
       sortBy
     );
+  redirectLegacyCursor(categoryPath, sp, pagination);
   requireValidCategoryPage(pagination);
   const showCategoryCopy = pagination.isFirstPage;
-  const canonicalCursor = selfCanonicalCursor(sp, afterCursor, pagination);
+  const canonicalPage = selfCanonicalPage(sp, pagination);
 
   // Total count is returned from getProductsByCategoryForCollectionPage (no separate API call needed)
   const totalProductCount = totalCount;
@@ -574,7 +575,7 @@ async function renderSubSubcategoryPage(
   const collectionSchema = generateCollectionSchemaFast({
     collectionName: pageTitle,
     collectionUrl: `${siteUrl}/${category}/${subcategory}/${subsubcategory}`,
-    pageUrl: canonicalCursor ? buildCategoryCanonicalUrl(categoryPath, canonicalCursor) : undefined,
+    pageUrl: canonicalPage ? buildCategoryCanonicalUrl(categoryPath, canonicalPage) : undefined,
     collectionDescription: content?.meta_description || `Shop premium ${pageTitle.toLowerCase()} from top equestrian brands. Quality products with fast shipping across Australia.`,
     breadcrumbs,
     products: filteredProducts,
@@ -620,6 +621,8 @@ async function renderSubSubcategoryPage(
           siloNav={siloNav}
           pageInfo={pageInfo}
           previousCursor={pagination.previousCursor}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
           totalCount={totalProductCount}
           allowedBrands={allowedBrands}
           serverFacets={facets}

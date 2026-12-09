@@ -2,22 +2,21 @@ import { getCanonicalSiteUrl } from '@/lib/seo/site-url';
 import { isDefaultCategoryView, type CategorySearchParams } from '@/lib/pagination/category-query';
 import type { CategoryPagination } from '@/lib/pagination/category-cursor';
 
-/** Clean category URL, or category URL + validated cursor for deeper pages. */
-export function buildCategoryCanonicalUrl(pathname: string, cursor: string | null): string {
+/** Clean category URL, or category URL + `?page=N` for deeper pages (N >= 2). */
+export function buildCategoryCanonicalUrl(pathname: string, page: number | null): string {
   const base = `${getCanonicalSiteUrl()}${pathname}`;
-  if (!cursor) return base;
-  return `${base}?${new URLSearchParams({ cursor }).toString()}`;
+  if (!page || page <= 1) return base;
+  return `${base}?page=${page}`;
 }
 
 /**
- * Cursor to include in the canonical: only for a valid cursor on the unfiltered
- * default-sort sequence. Filtered / sorted views keep the clean-path canonical.
+ * Page number to include in the canonical: only for a valid page >= 2 on the
+ * unfiltered default-sort sequence. Filtered / sorted views keep the clean-path canonical.
  */
-export function selfCanonicalCursor(
+export function selfCanonicalPage(
   sp: CategorySearchParams,
-  cursor: string | null,
   pagination: CategoryPagination
-): string | null {
-  if (!cursor || pagination.cursorStatus !== 'valid') return null;
-  return isDefaultCategoryView(sp) ? cursor : null;
+): number | null {
+  if (pagination.cursorStatus !== 'valid' || pagination.currentPage <= 1) return null;
+  return isDefaultCategoryView(sp) ? pagination.currentPage : null;
 }

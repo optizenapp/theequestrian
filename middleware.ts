@@ -174,7 +174,6 @@ export async function middleware(request: NextRequest) {
     'colour',
     'sort',
     'sort_by',
-    'page',
     'filter',
   ]);
   const shouldNoindexQueryPage = Array.from(searchParams.keys()).some((key) =>

@@ -44,7 +44,6 @@ const GOOGLE_CRAWLER_DISALLOW = [
   '/*?*brand=*',
   '/*?*sort=*',
   '/*?*sort_by=*',
-  '/*?*page=*',
   '/*?filter*',
 ] as const;
 
@@ -99,7 +98,6 @@ export default function robots(): MetadataRoute.Robots {
           '/*?*sort=*',
           '/*?*sort_by=*',
           '/*?*variant=*',
-          '/*?*page=*',
           '/*?filter*',
         ],
       },
@@ -144,7 +142,6 @@ export default function robots(): MetadataRoute.Robots {
           '/*?*sort=*',
           '/*?*sort_by=*',
           '/*?*limit=*',
-          '/*?*page=*',
           '/*?filter*',
           '/*?*utm_*',
           '/*?*ref=*',

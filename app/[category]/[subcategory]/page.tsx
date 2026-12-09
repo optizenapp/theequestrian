@@ -21,8 +21,8 @@ import type { Metadata } from 'next';
 import { getManualRedirect } from '@/lib/redirects/manual';
 import { CATEGORY_PAGE_SIZE } from '@/lib/pagination/category-cursor';
 import { parseCategoryQuery } from '@/lib/pagination/category-query';
-import { requireCategoryCursor, requireValidCategoryPage } from '@/lib/pagination/category-page-guard';
-import { buildCategoryCanonicalUrl, selfCanonicalCursor } from '@/lib/seo/category-canonical';
+import { redirectLegacyCursor, requireCategoryCursor, requireValidCategoryPage } from '@/lib/pagination/category-page-guard';
+import { buildCategoryCanonicalUrl, selfCanonicalPage } from '@/lib/seo/category-canonical';
 import { resolveCategoryPageSeo } from '@/lib/seo/resolve-category-canonical';
 import { paginatedDescription, paginatedTitle } from '@/lib/seo/page-title';
 
@@ -65,9 +65,10 @@ export default async function SubcategoryPage({ params, searchParams }: Subcateg
       filters,
       sortBy
     );
+  redirectLegacyCursor(categoryPath, sp, pagination);
   requireValidCategoryPage(pagination);
   const showCategoryCopy = pagination.isFirstPage;
-  const canonicalCursor = selfCanonicalCursor(sp, afterCursor, pagination);
+  const canonicalPage = selfCanonicalPage(sp, pagination);
   
   // If no products found, check if category exists in collection_content
   if (totalCount === 0) {
@@ -137,7 +138,7 @@ export default async function SubcategoryPage({ params, searchParams }: Subcateg
   const collectionSchema = generateCollectionSchemaFast({
     collectionName: pageTitle,
     collectionUrl: `${siteUrl}/${category}/${subcategory}`,
-    pageUrl: canonicalCursor ? buildCategoryCanonicalUrl(categoryPath, canonicalCursor) : undefined,
+    pageUrl: canonicalPage ? buildCategoryCanonicalUrl(categoryPath, canonicalPage) : undefined,
     collectionDescription: content?.meta_description || `Shop premium ${pageTitle.toLowerCase()} from top equestrian brands. Quality products with fast shipping across Australia.`,
     breadcrumbs,
     products: filteredProducts,
@@ -182,6 +183,8 @@ export default async function SubcategoryPage({ params, searchParams }: Subcateg
           siloNav={siloNav}
           pageInfo={pageInfo}
           previousCursor={pagination.previousCursor}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
           totalCount={totalProductCount}
           allowedBrands={allowedBrands}
           serverFacets={facets}

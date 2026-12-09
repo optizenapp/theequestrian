@@ -24,8 +24,8 @@ import { getManualRedirect } from '@/lib/redirects/manual';
 import { getReviewStatsWithCache } from '@/lib/reviews/get-review-stats';
 import { CATEGORY_PAGE_SIZE } from '@/lib/pagination/category-cursor';
 import { parseCategoryQuery } from '@/lib/pagination/category-query';
-import { requireCategoryCursor, requireValidCategoryPage } from '@/lib/pagination/category-page-guard';
-import { buildCategoryCanonicalUrl, selfCanonicalCursor } from '@/lib/seo/category-canonical';
+import { redirectLegacyCursor, requireCategoryCursor, requireValidCategoryPage } from '@/lib/pagination/category-page-guard';
+import { buildCategoryCanonicalUrl, selfCanonicalPage } from '@/lib/seo/category-canonical';
 import { resolveCategoryPageSeo } from '@/lib/seo/resolve-category-canonical';
 import { paginatedDescription, paginatedTitle } from '@/lib/seo/page-title';
 
@@ -71,10 +71,11 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
       filters,
       sortBy
     );
-  // Before the legacy product fallback: a bad cursor on a real category is a 404, not a product lookup.
+  redirectLegacyCursor(categoryPath, sp, pagination);
+  // Before the legacy product fallback: a bad page on a real category is a 404, not a product lookup.
   requireValidCategoryPage(pagination);
   const showCategoryCopy = pagination.isFirstPage;
-  const canonicalCursor = selfCanonicalCursor(sp, afterCursor, pagination);
+  const canonicalPage = selfCanonicalPage(sp, pagination);
   
   // If no products found, try as a product (fallback). A filtered view with no matches renders the empty grid.
   const hasActiveFilters = Boolean(filterBrands || filterSizes || filterColors);
@@ -245,7 +246,7 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
   const collectionSchema = generateCollectionSchemaFast({
     collectionName: pageTitle,
     collectionUrl: `${siteUrl}/${category}`,
-    pageUrl: canonicalCursor ? buildCategoryCanonicalUrl(categoryPath, canonicalCursor) : undefined,
+    pageUrl: canonicalPage ? buildCategoryCanonicalUrl(categoryPath, canonicalPage) : undefined,
     collectionDescription: content?.meta_description || `Shop premium ${pageTitle.toLowerCase()} from top equestrian brands. Quality products with fast shipping across Australia.`,
     breadcrumbs,
     products: filteredProducts,
@@ -286,6 +287,8 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
           siloNav={siloNav}
           pageInfo={pageInfo}
           previousCursor={pagination.previousCursor}
+          currentPage={pagination.currentPage}
+          totalPages={pagination.totalPages}
           totalCount={totalProductCount}
           allowedBrands={allowedBrands}
           serverFacets={facets}
