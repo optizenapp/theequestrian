@@ -33,7 +33,6 @@ import {
 } from '@/lib/products/pdp-cro-trial';
 import ProductPdpCroTrialMain from '@/components/product/ProductPdpCroTrialMain';
 import ProductPdpCroTwoMain from '@/components/product/ProductPdpCroTwoMain';
-import { getEmptyCategoryRedirectTarget } from '@/lib/redirects/empty-category-redirect';
 import {
   followManualRedirectUnlessProductRestored,
 } from '@/lib/redirects/missing-product-redirect';
@@ -108,14 +107,6 @@ export default async function ProductCatchAllPage({ params, searchParams }: Prod
   });
   
   if (!resolvedProduct) {
-    // When path has 4+ segments, may be an empty category (e.g. /pet/dog/accessories/dog-bandanas)
-    // Redirect to parent if this path is a known category with 0 products
-    if (slug.length >= 4) {
-      const emptyRedirect = await getEmptyCategoryRedirectTarget(requestedPath);
-      if (emptyRedirect) {
-        redirect(emptyRedirect);
-      }
-    }
     notFound();
   }
   if (!hasProductImage(resolvedProduct)) {
