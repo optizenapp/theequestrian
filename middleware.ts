@@ -4,6 +4,24 @@ import { ADMIN_COOKIE, verifyAdminSession } from '@/lib/admin/session';
 import { BRAND_HUB_CONSOLIDATIONS } from '@/lib/brands/hub-consolidations';
 import { blogRedirects, collectionRedirects, pageRedirects } from '@/lib/redirects/maps';
 
+const LEGACY_REDIRECT_STRIP_PREFIXES = ['pr_', 'utm_'] as const;
+const LEGACY_REDIRECT_STRIP_KEYS = new Set(['variant', 'currency', '_bt', 'key']);
+
+function cleanRedirectUrl(request: NextRequest, targetPathname: string): URL {
+  const redirectUrl = request.nextUrl.clone();
+  redirectUrl.pathname = targetPathname;
+  for (const key of Array.from(redirectUrl.searchParams.keys())) {
+    const lower = key.toLowerCase();
+    if (
+      LEGACY_REDIRECT_STRIP_KEYS.has(lower) ||
+      LEGACY_REDIRECT_STRIP_PREFIXES.some((prefix) => lower.startsWith(prefix))
+    ) {
+      redirectUrl.searchParams.delete(key);
+    }
+  }
+  return redirectUrl;
+}
+
 const goneResponse = () =>
   new NextResponse(null, {
     status: 410,
@@ -51,9 +69,7 @@ export async function middleware(request: NextRequest) {
     if (handle && !handle.includes('/')) {
       const canonical = BRAND_HUB_CONSOLIDATIONS[handle];
       if (canonical && canonical !== handle) {
-        const redirectUrl = request.nextUrl.clone();
-        redirectUrl.pathname = `/brands/${canonical}`;
-        return NextResponse.redirect(redirectUrl, 301);
+        return NextResponse.redirect(cleanRedirectUrl(request, `/brands/${canonical}`), 301);
       }
     }
   }
@@ -76,26 +92,20 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname === '/accessories/collectibles') {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = '/accessories/toys';
-    return NextResponse.redirect(redirectUrl, 301);
+    return NextResponse.redirect(cleanRedirectUrl(request, '/accessories/toys'), 301);
   }
 
   // Redirect legacy cart permalinks (Shopify cart share URLs)
   // Format: /cart/c/[cart-id]?key=...
   if (pathname.startsWith('/cart/c/')) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = '/cart';
-    return NextResponse.redirect(redirectUrl, 301);
+    return NextResponse.redirect(cleanRedirectUrl(request, '/cart'), 301);
   }
 
   // Redirect legacy collection URLs.
   if (pathname.startsWith('/collections/')) {
     const target = collectionRedirects[pathname];
     if (target) {
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = target;
-      return NextResponse.redirect(redirectUrl, 301);
+      return NextResponse.redirect(cleanRedirectUrl(request, target), 301);
     }
   }
 
@@ -131,17 +141,13 @@ export async function middleware(request: NextRequest) {
   // Redirect legacy blog URLs (specific map, then fallback to strip /blogs).
   if (pathname.startsWith('/blogs/')) {
     const target = blogRedirects[pathname] ?? pathname.replace(/^\/blogs/, '');
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = target;
-    return NextResponse.redirect(redirectUrl, 301);
+    return NextResponse.redirect(cleanRedirectUrl(request, target), 301);
   }
 
   // Redirect legacy page URLs (specific map, then fallback to strip /pages).
   if (pathname.startsWith('/pages/')) {
     const target = pageRedirects[pathname] ?? pathname.replace(/^\/pages/, '');
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = target;
-    return NextResponse.redirect(redirectUrl, 301);
+    return NextResponse.redirect(cleanRedirectUrl(request, target), 301);
   }
 
   // Only protect /admin routes

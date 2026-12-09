@@ -1,4 +1,4 @@
-import { permanentRedirect, redirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import {
   getProductByHandle,
   getProductCanonicalUrl,
@@ -39,8 +39,6 @@ import ProductPdpCroTwoMain from '@/components/product/ProductPdpCroTwoMain';
 import { createManualRedirect } from '@/lib/redirects/manual';
 import {
   followManualRedirectUnlessProductRestored,
-  permanentRedirectMissingProduct,
-  redirectMissingProduct,
 } from '@/lib/redirects/missing-product-redirect';
 import { getProductOverrideByHandle, resolveProductHandleFromSlug } from '@/lib/content/product-overrides';
 import { buildProductSeoMetadata, resolveProductPageDescription, resolveProductPageTitle } from '@/lib/seo/product-metadata';
@@ -84,16 +82,17 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     handle: resolvedHandle,
     productAvailable,
     canonicalPath: canonicalUrl,
+    ignoreProductDeleteRedirect: true,
   });
   if (!product) {
-    return permanentRedirectMissingProduct(`/products/${rawHandle}`, resolvedHandle);
+    notFound();
   }
   if (!hasProductImage(product)) {
-    return redirectMissingProduct(`/products/${rawHandle}`, resolvedHandle);
+    notFound();
   }
   const override = await getProductOverrideByHandle(resolvedHandle);
   if (override?.is_published_headless === false) {
-    return redirectMissingProduct(`/products/${rawHandle}`, resolvedHandle);
+    notFound();
   }
   const displayTitle = override?.use_headless_title ? (override?.title_override || product.title) : product.title;
   const composedDescription = composeProductDescriptionHtml({
@@ -403,15 +402,15 @@ export async function generateMetadata({ params }: ProductPageProps) {
   const productPath = `/products/${rawHandle}`;
 
   if (!product) {
-    return permanentRedirectMissingProduct(productPath, resolvedHandle);
+    notFound();
   }
   if (!hasProductImage(product)) {
-    return redirectMissingProduct(productPath, resolvedHandle);
+    notFound();
   }
 
   const override = await getProductOverrideByHandle(resolvedHandle);
   if (override?.is_published_headless === false) {
-    return redirectMissingProduct(productPath, resolvedHandle);
+    notFound();
   }
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.theequestrian.com.au').replace(/\/$/, '');
   const canonicalPath = await getProductCanonicalUrl(product);

@@ -53,6 +53,19 @@ const nextConfig: NextConfig = {
   // Turbopack configuration (Next.js 16 default)
   // Empty config to silence the webpack warning
   turbopack: {},
+  async headers() {
+    return [
+      {
+        source: '/_next/image',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex',
+          },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     if (!sitemapRewriteBase) {
       return [];
