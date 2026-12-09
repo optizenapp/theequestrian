@@ -1,6 +1,9 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { Suspense } from 'react';
-import dynamicImport from 'next/dynamic';
+import { ProductGridWithFilters } from '@/components/filters/ProductGridWithFilters';
+import { FAQSection } from '@/components/collection/FAQSection';
+import { RelatedCategories } from '@/components/collection/RelatedCategories';
+import { RichContent } from '@/components/collection/RichContent';
 import { getProductsByCategoryForCollectionPage } from '@/lib/shopify/category-collection-fetch';
 import { getProductByHandle, getProductCanonicalUrl, getProductCanonicalUrls, hasProductImage } from '@/lib/shopify/products';
 import { getReviewStatsForProducts } from '@/lib/reviews/stats';
@@ -27,35 +30,6 @@ import { requireCategoryCursor, requireValidCategoryPage } from '@/lib/paginatio
 import { buildCategoryCanonicalUrl, selfCanonicalCursor } from '@/lib/seo/category-canonical';
 import { resolveCategoryPageSeo } from '@/lib/seo/resolve-category-canonical';
 import { paginatedDescription, paginatedTitle } from '@/lib/seo/page-title';
-
-// Lazy load below-the-fold components for better Speed Index
-const ProductGridWithFilters = dynamicImport(
-  () => import('@/components/filters/ProductGridWithFilters').then((mod) => ({ default: mod.ProductGridWithFilters })),
-  {
-    loading: () => <ProductGridSkeleton />,
-  }
-);
-
-const FAQSection = dynamicImport(
-  () => import('@/components/collection/FAQSection').then((mod) => ({ default: mod.FAQSection })),
-  {
-    loading: () => <div className="h-64 bg-gray-50 animate-pulse rounded-lg" />,
-  }
-);
-
-const RelatedCategories = dynamicImport(
-  () => import('@/components/collection/RelatedCategories').then((mod) => ({ default: mod.RelatedCategories })),
-  {
-    loading: () => <div className="h-48 bg-gray-50 animate-pulse rounded-lg" />,
-  }
-);
-
-const RichContent = dynamicImport(
-  () => import('@/components/collection/RichContent').then((mod) => ({ default: mod.RichContent })),
-  {
-    loading: () => <div className="h-64 bg-gray-50 animate-pulse rounded-lg" />,
-  }
-);
 
 // ISR: collection shell (48h). Price/stock: client status API.
 export const revalidate = 172800;

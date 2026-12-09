@@ -6,7 +6,10 @@ import { HeroSlider } from '@/components/HeroSlider';
 import { PromoBanner } from '@/components/home/PromoBanner';
 import { getActivePromoBanner } from '@/lib/content/promo-banner';
 import { TrustSignals } from '@/components/TrustSignals';
-import dynamicImport from 'next/dynamic';
+import { MostWantedCarousel } from '@/components/MostWantedCarousel';
+import { BestDealsSliderContainer } from '@/components/home/BestDealsSliderContainer';
+import { HomeRecentArticles } from '@/components/home/HomeRecentArticles';
+import { HomeFAQ } from '@/components/home/HomeFAQ';
 import { getCachedHomeSectionsWithProducts } from '@/lib/content/home-page-cached';
 import Link from 'next/link';
 import { LazySection } from '@/components/LazySection';
@@ -34,35 +37,6 @@ export const metadata: Metadata = {
     type: 'website',
   },
 };
-
-// Aggressively lazy load below-the-fold components to improve LCP
-const MostWantedCarousel = dynamicImport(
-  () => import('@/components/MostWantedCarousel').then((mod) => mod.MostWantedCarousel),
-  {
-    loading: () => <div className="h-96 bg-white animate-pulse rounded-lg" />,
-  }
-);
-
-const BestDealsSliderContainer = dynamicImport(
-  () => import('@/components/home/BestDealsSliderContainer').then((mod) => mod.BestDealsSliderContainer),
-  {
-    loading: () => <div className="h-80 bg-gray-50 animate-pulse rounded-lg" />,
-  }
-);
-
-const HomeRecentArticles = dynamicImport(
-  () => import('@/components/home/HomeRecentArticles').then((mod) => mod.HomeRecentArticles),
-  {
-    loading: () => <div className="h-80 bg-white animate-pulse rounded-lg" />,
-  }
-);
-
-const HomeFAQ = dynamicImport(
-  () => import('@/components/home/HomeFAQ').then((mod) => mod.HomeFAQ),
-  {
-    loading: () => <div className="h-64 bg-gray-50 animate-pulse rounded-lg" />,
-  }
-);
 
 function InlineHtml({ html }: { html?: string }) {
   if (!html) return null;
