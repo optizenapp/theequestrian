@@ -5,7 +5,6 @@ import {
   getProductCanonicalUrl,
   getProductCanonicalUrls,
   getRecommendedProducts,
-  hasProductImage,
 } from '@/lib/shopify/products';
 import { ProductGridWithFilters } from '@/components/filters/ProductGridWithFilters';
 import { generateCollectionSchemaFast } from '@/lib/utils/collection-schema-fast';
@@ -103,7 +102,7 @@ export default async function Page({ params, searchParams }: PageProps) {
   const { resolvedHandle: preResolvedHandle, product: productAtPath } =
     await getResolvedProductBySlug(thirdSegment);
 
-  const productAvailable = !!(productAtPath && hasProductImage(productAtPath));
+  const productAvailable = !!productAtPath;
   let preCanonical: string | undefined;
   if (productAtPath && productAvailable) {
     const preOverride = await getProductOverrideByHandle(preResolvedHandle);
@@ -147,9 +146,6 @@ export default async function Page({ params, searchParams }: PageProps) {
   if (!product) {
     notFound();
   }
-  if (!hasProductImage(product)) {
-    notFound();
-  }
   const productOverride = await getProductOverrideByHandle(resolvedHandle);
   if (productOverride?.is_published_headless === false) {
     notFound();
@@ -176,9 +172,6 @@ async function renderProductPage(
   searchParams: PdpSearchParams = {}
 ) {
   const productPath = canonicalPath || `/${product.handle}`;
-  if (!hasProductImage(product)) {
-    notFound();
-  }
   const override = await getProductOverrideByHandle(product.handle);
   if (override?.is_published_headless === false) {
     notFound();
@@ -722,9 +715,6 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const productPath = `/${category}/${subcategory}/${thirdSegment}`;
 
   if (!product) {
-    notFound();
-  }
-  if (!hasProductImage(product)) {
     notFound();
   }
 

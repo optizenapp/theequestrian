@@ -4,7 +4,7 @@ import { FAQSection } from '@/components/collection/FAQSection';
 import { RelatedCategories } from '@/components/collection/RelatedCategories';
 import { RichContent } from '@/components/collection/RichContent';
 import { getProductsByCategoryForCollectionPage } from '@/lib/shopify/category-collection-fetch';
-import { getProductByHandle, getProductCanonicalUrl, getProductCanonicalUrls, hasProductImage } from '@/lib/shopify/products';
+import { getProductByHandle, getProductCanonicalUrl, getProductCanonicalUrls } from '@/lib/shopify/products';
 import { getReviewStatsForProducts } from '@/lib/reviews/stats';
 import { getCategoryContent, getParentCollectionLink } from '@/lib/content/collections';
 import { generateCollectionSchemaFast } from '@/lib/utils/collection-schema-fast';
@@ -83,9 +83,6 @@ export default async function CategoryPage({ params, searchParams }: CategoryPag
     const product = await getProductByHandle(category);
     
     if (!product) {
-      notFound();
-    }
-    if (!hasProductImage(product)) {
       notFound();
     }
 

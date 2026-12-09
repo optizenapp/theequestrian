@@ -5,7 +5,6 @@ import {
   getProductCanonicalUrl,
   getProductCanonicalUrls,
   getRecommendedProducts,
-  hasProductImage,
 } from '@/lib/shopify/products';
 import { ProductImageGallery } from '@/components/ProductImageGallery';
 import { brandedTitle } from '@/lib/seo/page-title';
@@ -93,7 +92,7 @@ export default async function ProductCatchAllPage({ params, searchParams }: Prod
     resolvedProduct = await getProductById(allocationByHandle.product_id);
   }
 
-  const productAvailable = !!(resolvedProduct && hasProductImage(resolvedProduct));
+  const productAvailable = !!resolvedProduct;
   const canonicalUrl = resolvedProduct
     ? await getProductCanonicalUrl(resolvedProduct)
     : undefined;
@@ -107,9 +106,6 @@ export default async function ProductCatchAllPage({ params, searchParams }: Prod
   });
   
   if (!resolvedProduct) {
-    notFound();
-  }
-  if (!hasProductImage(resolvedProduct)) {
     notFound();
   }
   const override = await getProductOverrideByHandle(handle);
@@ -403,9 +399,6 @@ export async function generateMetadata({ params }: ProductCatchAllPageProps) {
   const { handle, product } = await getResolvedProduct(rawHandle);
 
   if (!product) {
-    notFound();
-  }
-  if (!hasProductImage(product)) {
     notFound();
   }
 

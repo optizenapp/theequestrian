@@ -4,7 +4,6 @@ import {
   getProductCanonicalUrl,
   getProductCanonicalUrls,
   getRecommendedProducts,
-  hasProductImage,
 } from '@/lib/shopify/products';
 import { ProductImageGallery } from '@/components/ProductImageGallery';
 import { ProductBreadcrumbs } from '@/components/ProductBreadcrumbs';
@@ -74,7 +73,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const { handle: rawHandle } = await params;
   const sp = await searchParams;
   const { resolvedHandle, product } = await getResolvedProduct(rawHandle);
-  const productAvailable = !!(product && hasProductImage(product));
+  const productAvailable = !!product;
   const canonicalUrl = product ? await getProductCanonicalUrl(product) : undefined;
   await followManualRedirectUnlessProductRestored({
     pathname: `/products/${rawHandle}`,
@@ -84,9 +83,6 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     ignoreProductDeleteRedirect: true,
   });
   if (!product) {
-    notFound();
-  }
-  if (!hasProductImage(product)) {
     notFound();
   }
   const override = await getProductOverrideByHandle(resolvedHandle);
@@ -397,9 +393,6 @@ export async function generateMetadata({ params }: ProductPageProps) {
   const productPath = `/products/${rawHandle}`;
 
   if (!product) {
-    notFound();
-  }
-  if (!hasProductImage(product)) {
     notFound();
   }
 
