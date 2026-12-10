@@ -40,6 +40,29 @@ function buildPublicUrl(bucket: string, region: string, key: string): string {
     .join('/')}`;
 }
 
+function buildS3Client(region: string): S3Client {
+  const accessKeyId = (
+    process.env.AWS_ACCESS_KEY_ID ?? process.env.AWS_ARTICLES_ACCESS_KEY_ID
+  )?.trim();
+  const secretAccessKey = (
+    process.env.AWS_ACCESS_KEY_ID
+      ? process.env.AWS_SECRET_ACCESS_KEY
+      : process.env.AWS_ARTICLES_SECRET_ACCESS_KEY
+  )?.trim();
+
+  if (accessKeyId && secretAccessKey) {
+    const sessionToken = process.env.AWS_ACCESS_KEY_ID
+      ? (process.env.AWS_SESSION_TOKEN ?? '').trim() || undefined
+      : undefined;
+    return new S3Client({
+      region,
+      credentials: { accessKeyId, secretAccessKey, ...(sessionToken && { sessionToken }) },
+    });
+  }
+
+  return new S3Client({ region });
+}
+
 export async function publishSitemapsToS3(): Promise<SitemapPublishResult> {
   const bucket = env('SITEMAP_S3_BUCKET');
   const region = env('SITEMAP_S3_REGION', 'ap-southeast-2');
@@ -47,7 +70,7 @@ export async function publishSitemapsToS3(): Promise<SitemapPublishResult> {
   const customBase = optionalEnv('SITEMAP_PUBLIC_BASE_URL')?.replace(/\/+$/, '') || null;
 
   const artifacts = await buildStaticSitemaps();
-  const client = new S3Client({ region });
+  const client = buildS3Client(region);
   const urls: string[] = [];
 
   for (const file of artifacts.files) {
