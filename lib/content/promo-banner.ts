@@ -37,21 +37,22 @@ export type HeaderPromo = {
   announcements: string[];
 };
 
+/** Inactive until the next sale: set `desktop` (+ optional `mobile`) and a date window. */
 export const PROMO_BANNER: PromoBannerConfig = {
-  key: 'black-friday-2026',
-  startsAt: '2026-11-12T00:00:00+10:30',
-  endsAt: '2026-12-02T00:00:00+10:30',
-  heading: 'Black Friday Sale | The Equestrian',
-  alt: 'Black Friday Sale at The Equestrian',
+  key: 'boxing-day-2026',
+  startsAt: '2026-12-26T00:00:00+10:30',
+  endsAt: '2027-01-01T00:00:00+10:30',
+  heading: 'Boxing Day Sale | The Equestrian',
+  alt: 'Boxing Day Sale at The Equestrian',
   href: '/on-sale',
-  desktop: { src: '/hero-black-friday-desktop.jpg', width: 1024, height: 341 },
-  mobile: { src: '/hero-black-friday-mobile.jpg', width: 853, height: 1024 },
+  desktop: { src: '/hero-boxing-day-desktop.jpg', width: 1024, height: 320 },
+  mobile: { src: '/hero-boxing-day-mobile.jpg', width: 853, height: 1024 },
   announcements: [
-    'Black Friday Sale',
-    'Friday 13 November to Tuesday 1 December',
-    'Shop Black Friday deals',
+    'Boxing Day Sale',
+    'Saturday 26 December to Thursday 31 December',
+    'Shop Boxing Day deals',
   ],
-  navLabel: 'Black Friday Sale',
+  navLabel: 'Boxing Day Sale',
 };
 
 export function getActiveHeaderPromo(): HeaderPromo | null {

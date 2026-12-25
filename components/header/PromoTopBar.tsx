@@ -50,7 +50,7 @@ export function PromoTopBar({ promo }: { promo: HeaderPromo }) {
       <button
         onClick={() => setIsVisible(false)}
         className="absolute right-0 top-0 flex h-full items-center bg-[#B8146E] px-2 hover:bg-[#9E115F] sm:px-3"
-        aria-label="Close Black Friday announcement"
+        aria-label="Close announcement"
       >
         <svg className="h-4 w-4 text-white sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
