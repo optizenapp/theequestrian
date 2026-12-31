@@ -4,6 +4,7 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_NAME_DISPLAY } from '@/lib/seo/site-i
 import { generateSitewideSchemaGraph } from '@/lib/utils/site-schema';
 import './globals.css';
 import { Header } from '@/components/header/Header';
+import { PromoExpiryRefresh } from '@/components/header/PromoExpiryRefresh';
 import { getActiveHeaderPromo } from '@/lib/content/promo-banner';
 import { CrawlNav } from '@/components/header/CrawlNav';
 import { Footer } from '@/components/footer/Footer';
@@ -167,6 +168,7 @@ export default function RootLayout({
         <CartProvider>
           <NavigationProgress />
           <Header promo={headerPromo} />
+          {headerPromo ? <PromoExpiryRefresh endsAt={headerPromo.endsAt} /> : null}
           <CrawlNav />
           <main className="min-h-screen overflow-x-hidden">
             {children}

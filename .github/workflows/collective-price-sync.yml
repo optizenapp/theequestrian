@@ -4,6 +4,8 @@ on:
   schedule:
     # 18:30 UTC, 5:00am Adelaide during daylight saving.
     - cron: '30 18 * * *'
+    # 14:30 UTC on 31 Dec = 1:00am ACDT 1 Jan, after the Boxing Day storefront revert.
+    - cron: '30 14 31 12 *'
   workflow_dispatch:
     inputs:
       dry_run:

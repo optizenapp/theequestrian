@@ -4,7 +4,8 @@
  * return automatically once `endsAt` passes.
  *
  * Times are ISO strings with an explicit offset (Adelaide, ACDT +10:30).
- * The homepage is ISR (300s), so the switch happens within ~5 minutes of each boundary.
+ * Root layout reads the clock on each request, so the switch happens on the next
+ * request after each boundary. Preview/dev can freeze time with PROMO_BANNER_NOW.
  */
 
 export interface PromoBannerImage {
@@ -55,15 +56,31 @@ export const PROMO_BANNER: PromoBannerConfig = {
   navLabel: 'Boxing Day Sale',
 };
 
-export function getActiveHeaderPromo(): HeaderPromo | null {
-  const banner = getActivePromoBanner();
+export function getActiveHeaderPromo(nowMs?: number): HeaderPromo | null {
+  const banner = getActivePromoBanner(nowMs);
   if (!banner) return null;
   const { endsAt, href, navLabel, announcements } = banner;
   return { endsAt, href, navLabel, announcements };
 }
 
+/**
+ * Clock used by the promo window. Tests pass `nowMs`. Preview and local runs may
+ * set `PROMO_BANNER_NOW` to an ISO timestamp. Production always uses wall clock.
+ */
+export function getPromoNowMs(nowMs?: number): number {
+  if (typeof nowMs === 'number' && Number.isFinite(nowMs)) return nowMs;
+  if (process.env.VERCEL_ENV !== 'production') {
+    const override = process.env.PROMO_BANNER_NOW?.trim();
+    if (override) {
+      const parsed = Date.parse(override);
+      if (!Number.isNaN(parsed)) return parsed;
+    }
+  }
+  return Date.now();
+}
+
 /** Set PROMO_BANNER_PREVIEW=1 locally to show the banner outside its window. */
-export function getActivePromoBanner(nowMs: number = Date.now()): PromoBannerConfig | null {
+export function getActivePromoBanner(nowMs?: number): PromoBannerConfig | null {
   const banner = PROMO_BANNER;
   if (!banner.desktop) return null;
 
@@ -72,5 +89,6 @@ export function getActivePromoBanner(nowMs: number = Date.now()): PromoBannerCon
   const start = Date.parse(banner.startsAt);
   const end = Date.parse(banner.endsAt);
   if (Number.isNaN(start) || Number.isNaN(end)) return null;
-  return nowMs >= start && nowMs < end ? banner : null;
+  const current = getPromoNowMs(nowMs);
+  return current >= start && current < end ? banner : null;
 }
